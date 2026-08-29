@@ -1,0 +1,818 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard de Vendas — XPTO</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #080d16;
+      --surface: #0f1724;
+      --surface-2: #141f2f;
+      --border: #233247;
+      --text: #f1f5f9;
+      --muted: #8ea0b8;
+      --blue: #3b82f6;
+      --blue-light: #60a5fa;
+      --cyan: #22d3ee;
+      --green: #34d399;
+      --shadow: 0 12px 35px rgba(0, 0, 0, .28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(37, 99, 235, .10), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 28px;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      box-shadow: 0 8px 25px rgba(37, 99, 235, .28);
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    h1 {
+      font-size: clamp(22px, 3vw, 30px);
+      letter-spacing: -.6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 4px;
+      font-size: 14px;
+    }
+
+    .badge {
+      background: rgba(59, 130, 246, .10);
+      color: var(--blue-light);
+      border: 1px solid rgba(59, 130, 246, .25);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: linear-gradient(145deg, rgba(20, 31, 47, .96), rgba(13, 21, 34, .96));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi {
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi::after {
+      content: "";
+      position: absolute;
+      width: 100px;
+      height: 100px;
+      right: -35px;
+      top: -35px;
+      background: rgba(59, 130, 246, .08);
+      border-radius: 50%;
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      margin-bottom: 10px;
+    }
+
+    .kpi-value {
+      font-size: clamp(25px, 3vw, 34px);
+      font-weight: 750;
+      letter-spacing: -.8px;
+    }
+
+    .kpi-description {
+      color: #64748b;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .charts {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .chart-card {
+      padding: 22px;
+      min-height: 390px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .card-subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 5px;
+    }
+
+    .chart-wrapper {
+      height: 295px;
+      position: relative;
+    }
+
+    .table-card {
+      padding: 22px;
+      overflow: hidden;
+    }
+
+    .table-tools {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .search {
+      position: relative;
+      min-width: min(100%, 280px);
+    }
+
+    .search input {
+      width: 100%;
+      background: #0a111d;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 14px 11px 38px;
+      outline: none;
+      font-size: 13px;
+      transition: .2s;
+    }
+
+    .search input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, .10);
+    }
+
+    .search span {
+      position: absolute;
+      left: 13px;
+      top: 9px;
+      color: var(--muted);
+    }
+
+    .result-count {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    th {
+      background: #111c2b;
+      color: #9fb0c7;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      text-align: left;
+      padding: 14px 16px;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    th:hover {
+      color: var(--blue-light);
+    }
+
+    td {
+      padding: 14px 16px;
+      border-top: 1px solid rgba(35, 50, 71, .65);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      transition: background .15s;
+    }
+
+    tbody tr:hover {
+      background: rgba(59, 130, 246, .055);
+    }
+
+    .id {
+      color: var(--blue-light);
+      font-weight: 700;
+    }
+
+    .product {
+      color: #dbeafe;
+      font-weight: 600;
+    }
+
+    .money {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .payment {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .pix {
+      background: rgba(34, 211, 238, .10);
+      color: #67e8f9;
+    }
+
+    .card-payment {
+      background: rgba(59, 130, 246, .12);
+      color: #93c5fd;
+    }
+
+    .cash {
+      background: rgba(52, 211, 153, .10);
+      color: #6ee7b7;
+    }
+
+    .discount {
+      color: #fbbf24;
+    }
+
+    .footer {
+      color: #526278;
+      text-align: center;
+      font-size: 11px;
+      padding: 20px 0 5px;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding: 18px;
+      }
+
+      .kpis,
+      .charts {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        align-items: flex-start;
+      }
+
+      .badge {
+        display: none;
+      }
+
+      .chart-card {
+        min-height: 350px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .kpis {
+        gap: 12px;
+      }
+
+      .kpi {
+        padding: 18px;
+      }
+
+      .chart-card,
+      .table-card {
+        padding: 16px;
+      }
+
+      .chart-wrapper {
+        height: 270px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+
+    <header>
+      <div class="brand">
+        <div class="brand-icon">X</div>
+        <div>
+          <h1>Dashboard de Vendas</h1>
+          <p class="subtitle">Painel executivo — Empresa XPTO</p>
+        </div>
+      </div>
+      <div class="badge">● Dados de Agosto/2026</div>
+    </header>
+
+    <!-- KPIs -->
+    <section class="kpis">
+      <article class="card kpi">
+        <div class="kpi-label">Total Faturado</div>
+        <div class="kpi-value" id="totalFaturado">R$ 0,00</div>
+        <div class="kpi-description">Faturamento líquido após descontos</div>
+      </article>
+
+      <article class="card kpi">
+        <div class="kpi-label">Ticket Médio Geral</div>
+        <div class="kpi-value" id="ticketMedio">R$ 0,00</div>
+        <div class="kpi-description">Valor médio por venda</div>
+      </article>
+
+      <article class="card kpi">
+        <div class="kpi-label">Quantidade Total de Vendas</div>
+        <div class="kpi-value" id="totalVendas">0</div>
+        <div class="kpi-description">Registros de vendas realizados</div>
+      </article>
+    </section>
+
+    <!-- GRÁFICOS -->
+    <section class="charts">
+
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Faturamento por Pagamento</div>
+            <div class="card-subtitle">Distribuição do faturamento líquido</div>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="pagamentoChart"></canvas>
+        </div>
+      </article>
+
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Vendas por Produto</div>
+            <div class="card-subtitle">Quantidade total de unidades vendidas</div>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="produtoChart"></canvas>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- TABELA -->
+    <section class="card table-card">
+      <div class="table-tools">
+        <div>
+          <div class="card-title">Resumo das Vendas</div>
+          <div class="card-subtitle">Clique nos títulos para ordenar os dados</div>
+        </div>
+
+        <div class="search">
+          <span>⌕</span>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Buscar venda, produto ou pagamento..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="result-count" id="resultCount"></div>
+      </div>
+
+      <div class="table-container">
+        <table id="salesTable">
+          <thead>
+            <tr>
+              <th data-key="id">ID ↕</th>
+              <th data-key="produto">Produto ↕</th>
+              <th data-key="qtd">Qtd. ↕</th>
+              <th data-key="preco">Preço Unit. ↕</th>
+              <th data-key="bruto">Valor Bruto ↕</th>
+              <th data-key="pagamento">Pagamento ↕</th>
+              <th data-key="desconto">Desconto ↕</th>
+              <th data-key="liquido">Valor Líquido ↕</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="footer">
+      Dashboard XPTO • Dados consolidados a partir da planilha de vendas
+    </div>
+  </main>
+
+  <script>
+    /*
+     * Dados extraídos da planilha "Vendas - Aula 5".
+     * O faturamento utilizado nos KPIs e no gráfico de pagamento
+     * corresponde ao valor líquido: Valor Bruto - Valor de Desconto.
+     */
+    const vendas = [
+      {
+        id: "VND-001",
+        produto: "Papel A4 (Resma 500 fls)",
+        qtd: 10,
+        preco: 24.50,
+        bruto: 245.00,
+        pagamento: "PIX",
+        desconto: 0,
+        valorDesconto: 0
+      },
+      {
+        id: "VND-002",
+        produto: "Caneta Esferiográfica Azul",
+        qtd: 100,
+        preco: 1.20,
+        bruto: 120.00,
+        pagamento: "Cartão",
+        desconto: 0,
+        valorDesconto: 0
+      },
+      {
+        id: "VND-003",
+        produto: "Fita Adesiva Durex Larga",
+        qtd: 25,
+        preco: 4.80,
+        bruto: 120.00,
+        pagamento: "Dinheiro",
+        desconto: 0.10,
+        valorDesconto: 12.00
+      },
+      {
+        id: "VND-004",
+        produto: "Lápis Preto HB nº2",
+        qtd: 150,
+        preco: 0.80,
+        bruto: 120.00,
+        pagamento: "Cartão",
+        desconto: 0,
+        valorDesconto: 0
+      },
+      {
+        id: "VND-005",
+        produto: "Bloco Autoadesivo (Post-it)",
+        qtd: 40,
+        preco: 5.50,
+        bruto: 220.00,
+        pagamento: "PIX",
+        desconto: 0,
+        valorDesconto: 0
+      },
+      {
+        id: "VND-006",
+        produto: "Tesoura Multiuso Inox",
+        qtd: 15,
+        preco: 12.00,
+        bruto: 180.00,
+        pagamento: "Dinheiro",
+        desconto: 0.10,
+        valorDesconto: 18.00
+      },
+      {
+        id: "VND-007",
+        produto: "Papel A4 (Resma 500 fls)",
+        qtd: 5,
+        preco: 24.50,
+        bruto: 122.50,
+        pagamento: "Cartão",
+        desconto: 0,
+        valorDesconto: 0
+      },
+      {
+        id: "VND-008",
+        produto: "Caneta Esferiográfica Azul",
+        qtd: 200,
+        preco: 1.20,
+        bruto: 240.00,
+        pagamento: "PIX",
+        desconto: 0,
+        valorDesconto: 0
+      },
+      {
+        id: "VND-009",
+        produto: "Fita Adesiva Durex Larga",
+        qtd: 30,
+        preco: 4.80,
+        bruto: 144.00,
+        pagamento: "PIX",
+        desconto: 0,
+        valorDesconto: 0
+      },
+      {
+        id: "VND-010",
+        produto: "Bloco Autoadesivo (Post-it)",
+        qtd: 20,
+        preco: 5.50,
+        bruto: 110.00,
+        pagamento: "Dinheiro",
+        desconto: 0.10,
+        valorDesconto: 11.00
+      }
+    ];
+
+    vendas.forEach(v => {
+      v.liquido = v.bruto - v.valorDesconto;
+    });
+
+    const currency = value =>
+      value.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      });
+
+    // =========================
+    // KPIs
+    // =========================
+
+    const totalFaturado = vendas.reduce((sum, v) => sum + v.liquido, 0);
+    const ticketMedio = totalFaturado / vendas.length;
+
+    document.getElementById("totalFaturado").textContent = currency(totalFaturado);
+    document.getElementById("ticketMedio").textContent = currency(ticketMedio);
+    document.getElementById("totalVendas").textContent = vendas.length;
+
+    // =========================
+    // GRÁFICO DE PAGAMENTO
+    // =========================
+
+    const pagamentos = ["PIX", "Cartão", "Dinheiro"];
+
+    const faturamentoPagamento = pagamentos.map(
+      pagamento =>
+        vendas
+          .filter(v => v.pagamento === pagamento)
+          .reduce((sum, v) => sum + v.liquido, 0)
+    );
+
+    new Chart(document.getElementById("pagamentoChart"), {
+      type: "doughnut",
+      data: {
+        labels: pagamentos,
+        datasets: [{
+          data: faturamentoPagamento,
+          backgroundColor: [
+            "#22d3ee",
+            "#3b82f6",
+            "#34d399"
+          ],
+          borderColor: "#0f1724",
+          borderWidth: 5,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "67%",
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: {
+              color: "#a9b8ca",
+              padding: 18,
+              usePointStyle: true,
+              pointStyle: "circle",
+              font: {
+                size: 12
+              }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: context =>
+                ` ${context.label}: ${currency(context.raw)}`
+            }
+          }
+        }
+      }
+    });
+
+    // =========================
+    // GRÁFICO DE PRODUTOS
+    // =========================
+
+    const produtos = [...new Set(vendas.map(v => v.produto))];
+
+    const quantidadePorProduto = produtos.map(
+      produto =>
+        vendas
+          .filter(v => v.produto === produto)
+          .reduce((sum, v) => sum + v.qtd, 0)
+    );
+
+    new Chart(document.getElementById("produtoChart"), {
+      type: "bar",
+      data: {
+        labels: produtos,
+        datasets: [{
+          label: "Unidades vendidas",
+          data: quantidadePorProduto,
+          backgroundColor: "#3b82f6",
+          borderRadius: 7,
+          borderSkipped: false,
+          maxBarThickness: 45
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: "y",
+        scales: {
+          x: {
+            beginAtZero: true,
+            grid: {
+              color: "rgba(148, 163, 184, .09)"
+            },
+            ticks: {
+              color: "#8092aa",
+              precision: 0
+            }
+          },
+          y: {
+            grid: {
+              display: false
+            },
+            ticks: {
+              color: "#aebdd0",
+              font: {
+                size: 11
+              }
+            }
+          }
+        },
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            callbacks: {
+              label: context =>
+                ` ${context.raw.toLocaleString("pt-BR")} unidades`
+            }
+          }
+        }
+      }
+    });
+
+    // =========================
+    // TABELA INTERATIVA
+    // =========================
+
+    const tableBody = document.getElementById("tableBody");
+    const searchInput = document.getElementById("searchInput");
+    const resultCount = document.getElementById("resultCount");
+
+    let dadosTabela = [...vendas];
+    let ordem = {
+      key: null,
+      direction: 1
+    };
+
+    function formatDiscount(value) {
+      if (!value) return "—";
+      return `${(value * 100).toLocaleString("pt-BR")} %`;
+    }
+
+    function paymentClass(payment) {
+      if (payment === "PIX") return "pix";
+      if (payment === "Cartão") return "card-payment";
+      return "cash";
+    }
+
+    function renderTable() {
+      const termo = searchInput.value.toLowerCase().trim();
+
+      let filtrados = dadosTabela.filter(v => {
+        return (
+          v.id.toLowerCase().includes(termo) ||
+          v.produto.toLowerCase().includes(termo) ||
+          v.pagamento.toLowerCase().includes(termo)
+        );
+      });
+
+      tableBody.innerHTML = filtrados.map(v => `
+        <tr>
+          <td class="id">${v.id}</td>
+          <td class="product">${v.produto}</td>
+          <td>${v.qtd.toLocaleString("pt-BR")}</td>
+          <td class="money">${currency(v.preco)}</td>
+          <td class="money">${currency(v.bruto)}</td>
+          <td>
+            <span class="payment ${paymentClass(v.pagamento)}">
+              ${v.pagamento}
+            </span>
+          </td>
+          <td class="discount">${formatDiscount(v.desconto)}</td>
+          <td class="money"><strong>${currency(v.liquido)}</strong></td>
+        </tr>
+      `).join("");
+
+      resultCount.textContent =
+        `${filtrados.length} de ${vendas.length} vendas`;
+    }
+
+    document.querySelectorAll("th[data-key]").forEach(th => {
+      th.addEventListener("click", () => {
+        const key = th.dataset.key;
+
+        if (ordem.key === key) {
+          ordem.direction *= -1;
+        } else {
+          ordem.key = key;
+          ordem.direction = 1;
+        }
+
+        dadosTabela.sort((a, b) => {
+          let valorA = a[key];
+          let valorB = b[key];
+
+          if (typeof valorA === "string") {
+            return valorA.localeCompare(valorB, "pt-BR") * ordem.direction;
+          }
+
+          return (valorA - valorB) * ordem.direction;
+        });
+
+        renderTable();
+      });
+    });
+
+    searchInput.addEventListener("input", renderTable);
+
+    renderTable();
+  </script>
+</body>
+</html>
+```
